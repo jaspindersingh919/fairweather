@@ -73,3 +73,24 @@ export function formToRules(fd: FormData, units: Units): Rules {
     throw new Error("Minimum cloud cover is above the maximum");
   return r;
 }
+
+const FORM_DEFAULTS = { hourStart: 7, hourEnd: 21, minDuration: 2 };
+
+/**
+ * Merges rules parsed from a description into what's already in the form:
+ * a parsed value wins only if the description actually mentioned it
+ * (non-empty condition, non-empty days, non-default hours/duration).
+ */
+export function mergeParsed(current: RuleFormValues, parsed: RuleFormValues): RuleFormValues {
+  const out = { ...current };
+  for (const key of ["tempMin", "tempMax", "windMax", "precipProbMax", "cloudMin", "cloudMax", "humidityMax"] as const) {
+    if (parsed[key] !== "") out[key] = parsed[key];
+  }
+  if (parsed.days.length) out.days = parsed.days;
+  if (parsed.hourStart !== FORM_DEFAULTS.hourStart || parsed.hourEnd !== FORM_DEFAULTS.hourEnd) {
+    out.hourStart = parsed.hourStart;
+    out.hourEnd = parsed.hourEnd;
+  }
+  if (parsed.minDuration !== FORM_DEFAULTS.minDuration) out.minDuration = parsed.minDuration;
+  return out;
+}

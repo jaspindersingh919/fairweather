@@ -79,3 +79,13 @@ describe("formatLocalWindow", () => {
     expect(formatLocalWindow("2026-12-05T21:00", "2026-12-06T00:00")).toBe("Sat Dec 5, 9pm–midnight");
   });
 });
+
+describe("mergeParsed", () => {
+  it("keeps hand-set days and hours when the description only mentions sun", async () => {
+    const { mergeParsed } = await import("./rules-form");
+    const current = { ...rulesToForm(DEFAULT_RULES, "metric"), days: [4, 5], hourStart: 9, hourEnd: 17 };
+    const parsed = rulesToForm({ ...DEFAULT_RULES, cloudMax: 30 }, "metric");
+    const merged = mergeParsed(current, parsed);
+    expect(merged).toMatchObject({ cloudMax: "30", days: [4, 5], hourStart: 9, hourEnd: 17, tempMin: "" });
+  });
+});

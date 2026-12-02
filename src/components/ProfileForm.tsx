@@ -3,7 +3,7 @@
 import { useActionState, useState, useTransition } from "react";
 import { parseDescriptionAction, saveProfile } from "@/app/actions/profiles";
 import { DAY_NAMES, hourLabel, type Units } from "@/lib/rules";
-import type { RuleFormValues } from "@/lib/rules-form";
+import { mergeParsed, type RuleFormValues } from "@/lib/rules-form";
 
 type Props = {
   units: Units;
@@ -37,19 +37,34 @@ export function ProfileForm({ units, initial }: Props) {
   const windUnit = units === "imperial" ? "mph" : "km/h";
   const set = <K extends keyof RuleFormValues>(key: K, value: RuleFormValues[K]) => setValues((v) => ({ ...v, [key]: value }));
 
-  function fillFromDescription() {
+  // The description text the rules were last filled from. Saving with a newer,
+  // un-applied description fills the rules first, so "Sunny" is never silently ignored.
+  const [appliedDescription, setAppliedDescription] = useState(initial.description);
+  const pendingDescription = description.trim() !== "" && description.trim() !== appliedDescription.trim();
+
+  function fillFromDescription(afterSave = false) {
     startParsing(async () => {
       const result = await parseDescriptionAction(description);
       if (!result.ok) {
         setParseInfo({ kind: "error", text: result.error });
         return;
       }
-      setValues(result.values);
+      // Merge: only take what the description actually mentions; keep anything else you set by hand.
+      setValues((current) => mergeParsed(current, result.values));
+      setAppliedDescription(description);
       if (result.name && !name) setName(result.name);
       if (result.location && !location) setLocation(result.location);
       const via = result.source === "claude" ? "Filled in by Claude." : "Filled in by the keyword parser.";
-      setParseInfo({ kind: "ok", text: `${via} Check the values below, then save.${result.note ? ` Note: ${result.note}` : ""}` });
+      const next = afterSave ? "We updated the rules from your description: check them, then press Save again." : "Check the values below, then save.";
+      setParseInfo({ kind: "ok", text: `${via} ${next}${result.note ? ` Note: ${result.note}` : ""}` });
     });
+  }
+
+  function onSubmit(e: React.FormEvent<HTMLFormElement>) {
+    if (pendingDescription) {
+      e.preventDefault();
+      fillFromDescription(true);
+    }
   }
 
   const numberField = (key: "tempMin" | "tempMax" | "windMax" | "precipProbMax" | "cloudMin" | "cloudMax" | "humidityMax", label: string, unit: string) => (
@@ -73,7 +88,7 @@ export function ProfileForm({ units, initial }: Props) {
   );
 
   return (
-    <form action={formAction} className="space-y-6">
+    <form action={formAction} onSubmit={onSubmit} className="space-y-6">
       {initial.id && <input type="hidden" name="id" value={initial.id} />}
 
       <section className="card space-y-3 border-sky-200 bg-sky-50/50">
@@ -89,7 +104,7 @@ export function ProfileForm({ units, initial }: Props) {
           className="input"
         />
         <div className="flex flex-wrap items-center gap-2">
-          <button type="button" className="btn btn-primary" onClick={fillFromDescription} disabled={parsing || !description.trim()}>
+          <button type="button" className="btn btn-primary" onClick={() => fillFromDescription()} disabled={parsing || !description.trim()}>
             {parsing ? "Reading…" : "Fill in the rules for me"}
           </button>
           <span className="text-xs text-slate-500">Try:</span>
@@ -177,7 +192,7 @@ export function ProfileForm({ units, initial }: Props) {
 
       {state?.error && <p role="alert" className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700">{state.error}</p>}
       <div className="flex gap-3">
-        <button className="btn btn-primary px-6" disabled={saving}>{saving ? "Saving…" : "Save alert"}</button>
+        <button className="btn btn-primary px-6" disabled={saving || parsing}>{saving ? "Saving…" : parsing ? "Reading description…" : "Save alert"}</button>
         <a href="/dashboard" className="btn">Cancel</a>
       </div>
     </form>
