@@ -2,9 +2,15 @@
 
 **Personal weather alerts that learn what you like.** Describe your ideal weather in plain English ("sunny, 60–75°F and not windy on weekend mornings"). Fairweather checks the forecast every hour and messages you on **Telegram** or **email** when a good stretch is coming. Every alert has 👍/👎 buttons, and a **per-user machine-learning model** trained on those ratings decides which future alerts are worth sending.
 
-**Live demo:** _coming soon_ · **Stack:** Next.js 16 (App Router, Server Actions) · TypeScript · PostgreSQL (Neon) · Drizzle ORM · Python · scikit-learn · Claude API · GitHub Actions · Vercel
+**Live app:** https://fairweather-ten.vercel.app · **Stack:** Next.js 16 (App Router, Server Actions) · TypeScript · PostgreSQL (Neon) · Drizzle ORM · Python · scikit-learn · Claude API · GitHub Actions · Vercel
 
-![Fairweather dashboard](docs/screenshot-dashboard.png)
+[![CI](https://github.com/jaspindersingh919/fairweather/actions/workflows/ci.yml/badge.svg)](https://github.com/jaspindersingh919/fairweather/actions/workflows/ci.yml)
+
+| Dashboard with live forecast matches | What the personal model learned |
+|---|---|
+| ![Fairweather dashboard](docs/screenshot-dashboard.jpg) | ![Alert history and model weights](docs/screenshot-history.jpg) |
+
+<sub>Screenshots use demo data: the ratings behind the model view were generated with `worker/fairweather_worker/seed_demo.py`.</sub>
 
 ## Features
 
@@ -80,9 +86,16 @@ pip install -r requirements-dev.txt
 python -m fairweather_worker.main check --dry-run   # print what would be sent
 python -m fairweather_worker.main check             # save + send alerts
 python -m fairweather_worker.main train             # retrain models
+python -m fairweather_worker.seed_demo you@example.com   # local only: add rated demo alerts to try the model
 ```
 
 Optional integrations (all read from `.env.local` locally, or from Vercel / GitHub secrets in production): `ANTHROPIC_API_KEY` for the AI parser, `TELEGRAM_BOT_TOKEN` + `TELEGRAM_BOT_USERNAME` + `TELEGRAM_WEBHOOK_SECRET` for Telegram, `RESEND_API_KEY` for email.
+
+### Deployment
+
+- **Web app:** Vercel, imported from this repo. Environment variables: `DATABASE_URL` (Neon pooled URL), `SESSION_SECRET`, `TELEGRAM_BOT_TOKEN`, `TELEGRAM_BOT_USERNAME`, `TELEGRAM_WEBHOOK_SECRET`, optional `ANTHROPIC_API_KEY`. The build runs pending migrations first.
+- **Worker:** GitHub Actions secrets `DATABASE_URL`, `APP_URL`, `TELEGRAM_BOT_TOKEN`, optional `RESEND_API_KEY`.
+- **Telegram:** after the first deploy, run `npm run telegram:webhook` once with `APP_URL` set to the public URL.
 
 ## Tests and CI
 
