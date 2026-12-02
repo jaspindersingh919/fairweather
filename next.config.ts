@@ -1,9 +1,8 @@
 import type { NextConfig } from "next";
 
+// Every page in Fairweather is per-user and rendered at request time, so we keep
+// the classic dynamic rendering model instead of opting into Cache Components.
 const nextConfig: NextConfig = {
-  /* config options here */
-  cacheComponents: true,
-  partialPrefetching: true,
   turbopack: {
     rules: {
       "*.css": {

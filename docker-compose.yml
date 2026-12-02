@@ -1,0 +1,18 @@
+# Local Postgres for development. Production uses Neon (serverless Postgres).
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: fairweather
+      POSTGRES_PASSWORD: fairweather
+      POSTGRES_DB: fairweather
+    ports:
+      - "5434:5432"
+    volumes:
+      - fairweather-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U fairweather"]
+      interval: 2s
+      retries: 20
+volumes:
+  fairweather-db:
