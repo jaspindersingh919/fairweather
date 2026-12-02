@@ -1,3 +1,4 @@
+import { pickPlace, placeLabel, splitQuery, type GeoResult } from "./geocode";
 import type { HourForecast } from "./rules";
 
 /** Open-Meteo: free, no API key. https://open-meteo.com */
@@ -11,30 +12,22 @@ export type Place = {
   timezone: string;
 };
 
+/**
+ * "Saint John, NB" / "saint john nb" / "Paris, France" -> one place, or null if nothing fits.
+ * Region hints must match (we never silently fall back to a different region).
+ */
 export async function geocode(query: string): Promise<Place | null> {
-  // "Toronto, Canada" -> search "Toronto", then prefer results matching "Canada".
-  const [city, ...rest] = query.split(",").map((s) => s.trim());
-  const hint = rest.join(" ").toLowerCase();
-  const url = `${GEOCODE_URL}?name=${encodeURIComponent(city)}&count=10&language=en&format=json`;
-  const res = await fetch(url, { cache: "no-store" });
-  if (!res.ok) throw new Error(`Geocoding failed (${res.status})`);
-  const data = (await res.json()) as {
-    results?: { name: string; latitude: number; longitude: number; timezone: string; admin1?: string; country?: string; country_code?: string }[];
-  };
-  const results = data.results ?? [];
-  const pick =
-    (hint &&
-      results.find((r) =>
-        [r.admin1, r.country, r.country_code].some((v) => v && (v.toLowerCase() === hint || v.toLowerCase().includes(hint))),
-      )) ||
-    results[0];
-  if (!pick) return null;
-  return {
-    name: [pick.name, pick.admin1, pick.country].filter(Boolean).join(", "),
-    latitude: pick.latitude,
-    longitude: pick.longitude,
-    timezone: pick.timezone,
-  };
+  for (const [city, hint] of splitQuery(query)) {
+    const url = `${GEOCODE_URL}?name=${encodeURIComponent(city)}&count=20&language=en&format=json`;
+    const res = await fetch(url, { cache: "no-store" });
+    if (!res.ok) throw new Error(`Geocoding failed (${res.status})`);
+    const data = (await res.json()) as { results?: GeoResult[] };
+    const pick = pickPlace(data.results ?? [], hint);
+    if (pick) {
+      return { name: placeLabel(pick), latitude: pick.latitude, longitude: pick.longitude, timezone: pick.timezone };
+    }
+  }
+  return null;
 }
 
 type OpenMeteoHourly = {

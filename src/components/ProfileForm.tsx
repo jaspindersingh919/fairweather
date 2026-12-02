@@ -113,7 +113,7 @@ export function ProfileForm({ units, initial }: Props) {
         </div>
         <div>
           <label className="label" htmlFor="location">City</label>
-          <input id="location" name="location" required value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Chicago, US" className="input" />
+          <input id="location" name="location" required value={location} onChange={(e) => setLocation(e.target.value)} placeholder="Saint John, NB" className="input" />
         </div>
       </section>
 

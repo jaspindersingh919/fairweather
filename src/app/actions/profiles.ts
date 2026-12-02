@@ -71,7 +71,7 @@ export async function saveProfile(_prev: SaveState, formData: FormData): Promise
     } catch {
       return { error: "Couldn't reach the location service. Try again in a moment." };
     }
-    if (!place) return { error: `Couldn't find "${locationQuery}". Try "City, Country".` };
+    if (!place) return { error: `Couldn't find "${locationQuery}". Try "City, Province/State" or "City, Country".` };
   }
 
   const values = {
